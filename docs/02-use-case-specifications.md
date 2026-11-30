@@ -10,9 +10,10 @@
 | UC-1.3 | Change password | Admin, Teacher, Teaching Assistant | Optional |
 | UC-1.4 | Reset password | Admin | Optional |
 | **Module 4 – Class management** | | | |
-| UC-4.1 | Add class | Admin, Teacher | Mandatory |
-| UC-4.2 | Update class information | Admin, Teacher | Mandatory |
-| UC-4.3 | Search class | Admin, Teacher, Teaching Assistant | Mandatory |
+| UC-4.1 | Add class | Admin | Mandatory |
+| UC-4.2 | Update class information | Admin | Mandatory |
+| UC-4.3 | Search & view classes | Admin, Teacher (assigned), Teaching Assistant (assigned) | Mandatory |
+| UC-4.4 | Delete class | Admin | Mandatory |
 
 ---
 
@@ -104,43 +105,59 @@
 
 | Field | Description |
 |---|---|
-| Description | Admin or a teacher adds a new class to the system |
-| Actors | Admin, Teacher |
+| Description | Admin adds a new class to the system and assigns a teacher, TA and weekly time slots |
+| Actor | Admin |
 | Priority | Mandatory |
-| Preconditions | The user is logged in; has permission to add classes; the device is online |
-| Postconditions | The new class is added to the system |
+| Preconditions | Admin is logged in; teachers, TAs and time slots exist in the system |
+| Postconditions | The new class and its `class_time_slots` mappings are saved in the database |
 | Trigger | The center needs to open a new class |
-| Main flow | 1. User logs in.<br>2. User selects **Add class**.<br>3. User enters the new class information and clicks **Save**.<br>4. System validates the data.<br>5. If valid, the system saves and shows "Class added successfully". |
-| Exceptions | 5.1 Invalid data → "Invalid information", ask to correct |
-| Business rules | Each class has a unique code/name.<br>Required: class code/name, teacher and TA in charge, shift (time slot). |
+| Main flow | 1. Admin selects **Add new class**.<br>2. System loads teachers, TAs and time slots and shows the Add Class form.<br>3. Admin enters the unique class name, selects teacher, TA and at least one time slot, then clicks **Save**.<br>4. System validates required fields, unique class name, and checks that neither the teacher nor TA has a schedule clash in the selected slots.<br>5. If valid with no clash, the system inserts the class and `class_time_slots` into the database and shows "Class created successfully". |
+| Alternative flow | Admin clicks **Cancel** → form closes without saving |
+| Exceptions | 4.1 Missing required fields or duplicate class name → specific validation error<br>4.2 Teacher or TA already booked in selected time slot → schedule-clash alert |
+| Business rules | Each class has a unique code/name.<br>Required: class name, teacher in charge, TA in charge, at least one time slot.<br>No teacher or TA may be assigned to two classes in the same time slot. |
 
 ### UC-4.2 Update class information
 
 | Field | Description |
 |---|---|
-| Description | Admin or a teacher edits a class already in the system |
-| Actors | Admin, Teacher |
+| Description | Admin edits details of an existing class in the system |
+| Actor | Admin |
 | Priority | Mandatory |
-| Preconditions | The user is logged in; has permission to update classes; the device is online |
-| Postconditions | The class information is updated |
-| Trigger | Class information changes |
-| Main flow | 1. User logs in.<br>2. User selects **Update class information**.<br>3. User searches for and selects the class.<br>4. User updates the class information.<br>5. System validates the changes.<br>6. If valid, the system saves and shows "Update successful". |
-| Exceptions | 3.1 Class not found → "Class not found"<br>3.2 Class found → class information displayed<br>6.1 Invalid changes → "Invalid information" |
-| Business rules | Editable fields: class name, teacher and TA in charge, shift. |
+| Preconditions | Admin is logged in; target class exists in the system |
+| Postconditions | Updated class record and `class_time_slots` mappings are persisted in the database |
+| Trigger | Class schedule, teacher or TA assignment changes |
+| Main flow | 1. Admin searches for and selects the class (`«include» UC-4.3`).<br>2. System loads current class details into the Edit Class form.<br>3. Admin modifies class name, teacher, TA or time slots and clicks **Save**.<br>4. System validates required fields, unique name, and schedule clash (excluding the current class).<br>5. If valid with no clash, the system updates `classes` and syncs `class_time_slots` in the database and shows "Class updated successfully". |
+| Alternative flow | Admin clicks **Cancel** → changes discarded, returns to class list |
+| Exceptions | 1.1 Class not found → "Class not found" (flow stops)<br>4.1 Invalid data, duplicate name, or schedule clash → error message, form stays open |
+| Business rules | Editable fields: class name, teacher and TA in charge, time slots.<br>No teacher or TA may be double-booked in the same time slot. |
 
-### UC-4.3 Search class
+### UC-4.3 Search & view classes
 
 | Field | Description |
 |---|---|
-| Description | Staff look up classes in the system |
+| Description | Staff look up and view classes within their role scope |
 | Actors | Admin, Teacher, Teaching Assistant |
 | Priority | Mandatory |
-| Preconditions | The user is logged in; has permission to search; the device is online |
-| Postconditions | Class information is found and displayed |
-| Trigger | Staff need to check class information |
-| Main flow | 1. User logs in.<br>2. User selects **Search class**.<br>3. User enters the class code/name.<br>4. If the keyword exists, the system shows the result. |
-| Exceptions | 4.1 Keyword not found → "Class not found" |
-| Business rules | Search by class code/name, teacher/TA in charge or shift.<br>Results are shown as a table without sensitive information. |
+| Preconditions | The user is logged in |
+| Postconditions | Matching class records (or an empty-state notice) are displayed |
+| Trigger | User needs to inspect class schedules or assignments |
+| Main flow | 1. User opens **Class List**.<br>2. User enters a search keyword/filter (class name, teacher/TA, or time slot) and clicks **Search**.<br>3. System queries the database scoped by role (Admin sees all classes; Teacher and TA see only assigned classes).<br>4. System displays matching classes in a table without sensitive personal/payroll data. |
+| Exceptions | 4.1 No matching records (`count = 0`) → displays "No matching classes found" |
+| Business rules | Search by class code/name, teacher/TA or time slot.<br>Teachers and TAs cannot view or open classes they are not assigned to. |
+
+### UC-4.4 Delete class
+
+| Field | Description |
+|---|---|
+| Description | Admin permanently deletes a class after explicit confirmation |
+| Actor | Admin |
+| Priority | Mandatory |
+| Preconditions | Admin is logged in; target class exists |
+| Postconditions | Target class record and its slot assignments are removed from the database |
+| Trigger | Admin selects **Delete** on a class (`«include» UC-4.3`) |
+| Main flow | 1. Admin searches and selects the class to delete.<br>2. System shows a confirmation dialog warning that deletion cannot be undone.<br>3. Admin clicks **Confirm**.<br>4. System deletes the class record and displays a success notice. |
+| Alternative flow | Admin clicks **Cancel** → dialog closes, class remains unchanged |
+| Business rules | Only Admin can delete classes; confirmation is mandatory (`TC_LH13–TC_LH15`, `ADM-UAT-04`). |
 
 ### Activity diagrams – Class management
 

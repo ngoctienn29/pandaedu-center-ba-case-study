@@ -1,0 +1,68 @@
+// PandaEdu Center Management System – Normalized 3NF ERD (DBML for dbdiagram.io)
+// Scope: Authentication & Class Management modules
+
+Table users {
+  user_id int [pk, increment]
+  email varchar(100) [unique, not null, note: 'Auto-generated: first.last+ddmm@domain']
+  password_hash varchar(255) [not null, note: 'Hashed; default PddMMyyyy@']
+  role varchar(20) [not null, note: 'admin | teacher | staff']
+  is_active boolean [not null, default: true]
+  must_change_pwd boolean [not null, default: true]
+  created_at timestamp [not null]
+}
+
+Table teachers {
+  teacher_id int [pk, increment]
+  user_id int [unique, not null, ref: - users.user_id]
+  full_name varchar(100) [not null]
+  gender varchar(10)
+  phone varchar(20) [not null]
+  address varchar(255)
+  date_of_birth date [not null]
+  teaching_days int [not null, default: 0]
+}
+
+Table staff {
+  staff_id int [pk, increment]
+  user_id int [unique, not null, ref: - users.user_id]
+  full_name varchar(100) [not null]
+  gender varchar(10)
+  phone varchar(20) [not null]
+  address varchar(255)
+  date_of_birth date [not null]
+  assistant_days int [not null, default: 0]
+  supplementary_days int [not null, default: 0]
+}
+
+Table classes {
+  class_id int [pk, increment]
+  name varchar(100) [unique, not null]
+  teacher_id int [not null, ref: > teachers.teacher_id]
+  staff_id int [not null, ref: > staff.staff_id]
+  created_at timestamp [not null]
+}
+
+Table time_slots {
+  slot_id int [pk, increment]
+  slot_code varchar(20) [unique, not null]
+  day_of_week tinyint [not null, note: '1=Mon .. 7=Sun']
+  label varchar(100) [not null, note: 'e.g. Monday 7:00 AM - 8:30 AM']
+  start_time time [not null]
+  end_time time [not null]
+}
+
+Table class_time_slots {
+  class_id int [pk, ref: > classes.class_id]
+  slot_id int [pk, ref: > time_slots.slot_id]
+}
+
+Table students {
+  student_id int [pk, increment]
+  class_id int [not null, ref: > classes.class_id]
+  full_name varchar(100) [not null]
+  gender varchar(10)
+  email varchar(100)
+  phone varchar(20)
+  date_of_birth date
+  days_attendance int [not null, default: 0]
+}

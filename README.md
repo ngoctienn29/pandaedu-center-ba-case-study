@@ -1,18 +1,18 @@
 # PandaEdu Center Management System · Business Analysis Case Study
 
-> Information management system for an English center in Hanoi (Aug – Oct 2025, go-live 13 Oct 2025).<br>
-> **Nguyen Ngoc Tien** – Business Analyst · Modules: **Authentication** and **Class Management**
+> Internal management system case study for a small English center in Hanoi (anonymized as **PandaEdu**), conducted while working as a Teaching Assistant and documented for the *Information Systems Implementation* course project (Aug – Oct 2025).<br>
+> **Nguyen Ngoc Tien** – Business Analyst (Center TA) · Modules: **Authentication** and **Class Management**
 
-PandaEdu managed its teachers, classes, attendance and payroll in separate Excel and Google Sheets files and coordinated over Zalo. The project replaced this with one web system for three roles – **Admin**, **Teacher** and **Teaching Assistant**.
+PandaEdu managed its teachers, classes, attendance and payroll in separate Excel and Google Sheets files and coordinated over Zalo. This project designed and tested a centralized web system for three roles – **Admin**, **Teacher** and **Teaching Assistant**.
 
-This repository shows the **business analysis work** for two modules: **Authentication** (accounts, login, passwords, role-based access) and **Class Management** (creating, updating and searching classes, assigning a teacher and a TA, and preventing schedule clashes).
+This repository shows the **business analysis work** for two of five system modules: **Authentication** (accounts, login, passwords, role-based access) and **Class Management** (creating, updating, deleting and searching classes, assigning a teacher and a TA, and preventing schedule clashes).
 
 | Document | What it contains |
 |---|---|
 | [Business Requirements](docs/01-business-requirements.md) | Current situation, problems, objectives, stakeholders, elicitation, functional & non-functional requirements, constraints |
-| [Use Case Specifications](docs/02-use-case-specifications.md) | 7 use case specifications with activity and sequence diagrams |
+| [Use Case Specifications](docs/02-use-case-specifications.md) | Use case specifications with UML activity and 4-tier sequence diagrams |
 | [Test Cases & UAT](docs/03-test-cases-and-uat.md) | 52 functional test cases, 15 UAT cases, traceability |
-| [Data Dictionary](docs/04-data-dictionary.md) | `users`, `teachers`, `staff`, `classes`, `time_slots`, `students` |
+| [Data Dictionary](docs/04-data-dictionary.md) | Normalized 3NF schema: `users`, `teachers`, `staff`, `classes`, `time_slots`, `class_time_slots`, `students` |
 
 ---
 
@@ -41,11 +41,11 @@ The system has 5 modules: Authentication, HR, Students, **Class management**, Pa
 
 ```mermaid
 flowchart LR
-  A[Survey the center<br/>10–15 Sep 2025] --> B[Interviews, 40-question<br/>questionnaire, observation,<br/>Excel files]
-  B --> C[Analyse current process<br/>and problems]
-  C --> D[Specify use cases<br/>activity & sequence diagrams]
-  D --> E[Test cases<br/>and UAT]
-  E --> F[Post go-live review]
+  A[Survey the center<br/>Aug – Sep 2025] --> B[Interviews, 40-question<br/>questionnaire, observation,<br/>Excel/Zalo files]
+  B --> C[Analyse As-Is process<br/>and bottlenecks]
+  C --> D[Specify use cases,<br/>activity & sequence diagrams]
+  D --> E[Functional tests<br/>and UAT]
+  E --> F[Post-implementation<br/>review]
 ```
 
 ## 5. Problems found in the current process
@@ -120,9 +120,10 @@ flowchart LR
 
 | ID | Use case | Actors |
 |---|---|---|
-| UC-4.1 | Add class | Admin, Teacher |
-| UC-4.2 | Update class information | Admin, Teacher |
-| UC-4.3 | Search class | Admin, Teacher, Teaching Assistant |
+| UC-4.1 | Add class | Admin |
+| UC-4.2 | Update class information | Admin |
+| UC-4.3 | Search & view classes | Admin, Teacher (assigned), Teaching Assistant (assigned) |
+| UC-4.4 | Delete class | Admin |
 
 **Key business rules**
 
@@ -173,7 +174,7 @@ flowchart LR
 
 ![ERD](assets/diagrams/erd.png)
 
-Authentication uses `users` (email, password, role) linked to `teachers` and `staff`; Class management uses `classes`, `time_slots`, `teachers`, `staff` and `students`. Details in the [data dictionary](docs/04-data-dictionary.md).
+Authentication uses `users` (`email`, `password_hash`, `role`, `is_active`, `must_change_pwd`) linked 1:1 to `teachers` and `staff`; Class management uses `classes` linked to `teachers`, `staff`, `students`, and `time_slots` via the normalized junction table `class_time_slots(class_id, slot_id)`. Details in the [data dictionary](docs/04-data-dictionary.md).
 
 ## 9. Testing and UAT
 
@@ -198,13 +199,12 @@ Full list in [Test Cases & UAT](docs/03-test-cases-and-uat.md).
 | 7 | Importing class data from Excel fails on special characters (UTF-8) | Post-implementation review | Recommended: fix encoding in the import |
 | 8 | Teachers want a notification when their teaching shift changes | User feedback | Improvement request |
 
-## 11. Results after go-live
+## 11. Expected outcomes & next-phase improvements
 
-From the post-implementation review (13 – 20 Oct 2025):
-- **No more schedule clashes** – the automatic check prevents double-booked shifts.
-- **About 90% of the class-management process automated; manual data entry down from 4 hours to 45 minutes per class.**
-- Class or teacher search returns in **under 1 second** (below 5,000 records).
-- **92%** of teachers and TAs rated the interface easy to use.
+Based on functional testing (52 cases), UAT scenarios (15 cases with Admin, Teacher and TA users) and post-implementation review:
+- **Centralized access control:** Replaced personal emails with standardized staff accounts and role-based access permissions across Admin, Teacher and TA roles.
+- **Automated clash detection:** Class creation and update validate unique class names and block double-booked teacher/TA time slots before writing to the database.
+- **Priority follow-ups before full rollout:** Resolve the 4 failed Authentication defects (`TC_XT19–TC_XT24`) and re-run the 2 blocked cases (`TC_XT28`, `TC_XT31`), add UTF-8 encoding support for Excel imports, enforce password change on first login (`must_change_pwd`), and add shift-change notifications for teachers and TAs.
 
 ## 12. Tools
 
