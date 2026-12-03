@@ -5,16 +5,16 @@
 
 ## Executive Summary
 
-- **Problem Statement:** A small English center (~25 teachers, 6 TAs, ~35 classes) managed staff access, timetables and class assignments across disconnected Excel/Google Sheets files and Zalo messages — causing unrevoked ex-staff access, lack of role separation and high-impact double-booked teaching shifts.
-- **Proposed Solution:** Interviewed the head teacher (center owner) and fellow Teaching Assistants, evaluated low-budget digitization options, and delivered the functional specification, 3NF data model (`class_time_slots`), 52 functional test cases and 15 UAT scenarios for the 2 foundational modules (**Authentication** & **Class Management**).
-- **Expected Outcomes *(proposed rollout targets, not measured production results)*:** Enforce 100% role-scoped access across Admin/Teacher/TA accounts, eliminate double-booked teacher/TA time slots via database-backed validation, and provide a clear Phase 2 remediation backlog before full center rollout.
+- **Problem:** A small English center (about 25 teachers, 6 TAs and 35 classes) tracked accounts, timetables and class assignments in separate Excel/Google Sheets files and coordinated over Zalo. Staff used personal emails, accounts of people who left were often not disabled, and teachers were sometimes booked into two classes at the same time.
+- **Approach:** I interviewed the head teacher (center owner) and fellow Teaching Assistants, compared three low-budget options, and documented the requirements, data model, 52 functional test cases and 15 UAT cases for the two core modules: **Authentication** and **Class Management**.
+- **Target outcomes *(proposed for rollout, not measured production results)*:** Give every active staff member a role-based account (Admin, Teacher, TA), prevent double-booked teacher and TA shifts automatically, and close the remaining test defects before full rollout.
 
 | Document | What it contains |
 |---|---|
-| [Business Requirements](docs/01-business-requirements.md) | Current situation, problems, objectives, stakeholders, elicitation, functional & non-functional requirements, constraints |
-| [Use Case Specifications](docs/02-use-case-specifications.md) | 8 use case specifications with UML activity and unified 4-tier sequence diagrams |
+| [Business Requirements](docs/01-business-requirements.md) | Current situation, problems, objectives, stakeholders, elicitation, functional and non-functional requirements, constraints |
+| [Use Case Specifications](docs/02-use-case-specifications.md) | 8 use case specifications with activity and sequence diagrams |
 | [Test Cases & UAT](docs/03-test-cases-and-uat.md) | 52 functional test cases, 15 UAT cases, traceability |
-| [Data Dictionary](docs/04-data-dictionary.md) | Normalized 3NF schema: `users`, `teachers`, `staff`, `classes`, `time_slots`, `class_time_slots`, `students` |
+| [Data Dictionary](docs/04-data-dictionary.md) | `users`, `teachers`, `staff`, `classes`, `time_slots`, `class_time_slots`, `students` |
 
 ---
 
@@ -35,33 +35,33 @@
 | **Teaching Assistant** (Staff) | Secure personal account; see the classes they support | Log in, change password, search assigned classes |
 | Students | – | No login; handled by center staff |
 
-## 3. Scope & Alternative Analysis
+## 3. Scope and options considered
 
-### 3.1 Solution Options Evaluation
+### 3.1 Comparing solution options
 
-Given the center's small scale (~35 classes), limited budget and lack of a dedicated IT team, three options were compared:
+Because the center is small (around 35 classes), has a tight budget and no dedicated IT team, I compared three realistic options before deciding on the scope:
 
-| Option | Description | Budget Fit | RBAC & Security | Automated Clash Check | Maintenance Effort | Verdict |
+| Option | Idea | Cost | Access control | Clash check | Maintenance | Decision |
 |---|---|---|---|---|---|---|
-| **Option A – Standardized Google Sheets + AppSheet** | Consolidate Excel files into shared Google Sheets with formulas and conditional formatting | High (free / very low) | Weak – easy to copy/share links; hard to isolate each teacher's assigned classes | Fragile – formula-based checks break easily on manual edits | Low | Rejected |
-| **Option B – Commercial Center ERP SaaS** | Subscribe to an off-the-shelf education center management SaaS (per-student/month pricing) | Low – recurring SaaS fees exceed small-center budget | Strong | Strong | Very low | Rejected (cost) |
-| **Option C – Lightweight Custom Web App (PHP/MySQL)** | Build a focused internal web app starting with Authentication & Class Management, expanding later to HR/Students/Payroll | **High** (open-source stack, low hosting cost) | **Strong** – centralized RBAC (`Admin`, `Teacher`, `TA`) & `is_active` revocation | **Strong** – server/SQL validation via `class_time_slots` | Medium – requires basic staff training & backups | **Selected (Phased)** |
+| **Option A: Google Sheets** | Clean up existing Excel files into shared Google Sheets with formulas | Free / very low | Weak - easy to share links and hard to hide other teachers' classes | Fragile - formulas break easily when edited by hand | Low | Not chosen |
+| **Option B: Paid center SaaS** | Rent an existing center-management platform charged per student each month | High recurring fee for a small center | Good | Good | Very low | Not chosen (budget) |
+| **Option C: Simple internal web app (PHP/MySQL)** | Build a lightweight web app starting with Authentication and Class Management, then add other modules later | Low (open-source stack, cheap hosting) | Good - separate Admin, Teacher and TA roles plus account deactivation | Good - checked in backend/SQL via `class_time_slots` | Medium - needs basic staff training and backups | **Chosen** |
 
-**Decision rationale:** Option C balances strict budget constraints with the center's top two priorities identified in interviews with the head teacher (owner) and TAs: reliable role isolation and automatic prevention of double-booked shifts.
+**Why Option C:** It fits the center's budget while directly solving the two main pain points raised by the head teacher (owner) and TAs: separating permissions by role and preventing double-booked teaching shifts.
 
-### 3.2 Scope Boundaries
+### 3.2 Scope
 
-The full target system comprises 5 modules: **Authentication**, HR, Students, **Class Management**, and Payroll. To minimize rollout risk, Phase 1 prioritized **Authentication** and **Class Management** (the core dependency layer for all other modules), which are documented in full in this case study.
+The full system has 5 modules: **Authentication**, HR, Students, **Class Management**, and Payroll. Phase 1 focuses on **Authentication** and **Class Management** because the other modules depend on accounts and class schedules.
 
 ## 4. My approach
 
 ```mermaid
 flowchart LR
-  A[Interview owner &amp; TAs<br/>Aug – Sep 2025] --> B[40-question survey,<br/>TA observation &amp;<br/>Excel/Zalo audit]
-  B --> C[As-Is bottlenecks &amp;<br/>option evaluation]
-  C --> D[8 use cases, UML,<br/>4-tier seq &amp; 3NF ERD]
-  D --> E[52 functional tests<br/>&amp; 15 UAT cases]
-  E --> F[Defect log, roadmap<br/>&amp; KPI proposal]
+  A[Interview owner and TAs<br/>Aug - Sep 2025] --> B[40-question survey,<br/>observation and<br/>Excel/Zalo review]
+  B --> C[Analyze current<br/>problems and options]
+  C --> D[Specify use cases,<br/>activity, sequence<br/>diagrams and ERD]
+  D --> E[Run 52 functional<br/>tests and 15 UAT cases]
+  E --> F[Log defects, roadmap<br/>and target metrics]
 ```
 
 ## 5. Problems found in the current process
@@ -215,25 +215,25 @@ Full list in [Test Cases & UAT](docs/03-test-cases-and-uat.md).
 | 7 | Importing class data from Excel fails on special characters (UTF-8) | Post-implementation review | Recommended: fix encoding in the import |
 | 8 | Teachers want a notification when their teaching shift changes | User feedback | Improvement request |
 
-## 11. Implementation Roadmap & Proposed Success Metrics
+## 11. Implementation roadmap and proposed metrics
 
-### 11.1 Phased Implementation Roadmap
+### 11.1 Rollout plan
 
-| Phase | Objective | Scope & Actions | Exit Criteria |
+| Phase | Goal | Main work | Done when |
 |---|---|---|---|
-| **Phase 1 – Core Foundation *(Specified & Tested)*** | Establish centralized accounts and clash-free class scheduling | Deliver Authentication (UC-1.1–1.4) & Class Management (UC-4.1–4.4) with 3NF `class_time_slots` schema, RBAC and clash checks | Pass 100% of 52 functional tests & 15 UAT cases |
-| **Phase 2 – Pre-Rollout Hardening *(Immediate Next)*** | Close blocking defects & operational feedback before full staff adoption | Fix 4 failed Auth defects (`TC_XT19–TC_XT24`) and re-run 2 blocked cases (`TC_XT28`, `TC_XT31`), enforce `must_change_pwd` on first login, fix UTF-8 Excel import, add JWT/session security tests | 0 critical/blocker defects open; security & UTF-8 tests pass |
-| **Phase 3 – Operational Expansion *(Future)*** | Digitize remaining center workflows on top of Phase 1 data | Add teacher/TA shift-change notifications, student attendance tracking, HR timesheets and payroll calculation modules | Owner UAT sign-off per module |
+| **Phase 1: Core modules *(specified and tested)*** | Centralize staff login and prevent double-booked classes | Build Authentication (UC-1.1 to 1.4) and Class Management (UC-4.1 to 4.4) with `class_time_slots`, role permissions and clash checks | All 52 functional tests and 15 UAT cases pass |
+| **Phase 2: Fixes before full rollout *(next step)*** | Close blocking bugs and early user feedback | Fix the 4 failed Auth bugs (`TC_XT19` to `TC_XT24`) and re-test the 2 blocked cases (`TC_XT28`, `TC_XT31`), require password change on first login, fix UTF-8 Excel import, add login/session security tests | No critical bugs left; UTF-8 and security tests pass |
+| **Phase 3: Remaining modules *(future)*** | Move the rest of center operations onto the same system | Add shift-change notifications for teachers and TAs, student attendance, HR timesheets and payroll | Approved by the center owner in UAT |
 
-### 11.2 Proposed Success Metrics *(Targets for Full Rollout, Not Measured Production Results)*
+### 11.2 Proposed success metrics *(targets for rollout, not measured results)*
 
-| Metric | Formula | Data Source | Cadence | Proposed Target *(Assumption)* |
+| Metric | How to measure | Data source | Review period | Target *(proposed)* |
 |---|---|---|---|---|
-| **Schedule-Clash Incident Rate** | `Double-booked teacher/TA shifts ÷ Total scheduled shifts × 100%` | `classes` JOIN `class_time_slots` (`HAVING COUNT(*) > 1`) | Monthly | 0% (blocked at creation/update) |
-| **Active Role-Scoped Account Coverage** | `Active staff using center accounts ÷ Total active staff × 100%` | `users(is_active, role)` vs active HR roster | Monthly | 100% active staff; 0% unrevoked ex-staff accounts |
-| **First-Login Password Adoption** | `Accounts with must_change_pwd = 0 ÷ Newly issued accounts × 100%` | `users(must_change_pwd)` | First 30 days | ≥ 95% changed from default DOB password within 7 days |
-| **Pre-Release Defect Closure Rate** | `Resolved P1/P2 defects ÷ Total logged P1/P2 defects × 100%` | Test & UAT defect tracker (`TC_XT*`, `TC_LH*`, `UAT*`) | Per release | 100% critical/major defects closed before rollout |
-| **Admin Class-Setup & Lookup Efficiency** | Median time to create/update a class and confirm no clash vs Excel baseline | Timed UAT benchmark with Admin staff | Quarterly | Measurable reduction agreed during pilot UAT |
+| **Schedule clash rate** | Double-booked teacher or TA shifts / total scheduled shifts | `classes` joined with `class_time_slots` | Monthly | 0% (blocked when adding or editing a class) |
+| **Staff account coverage** | Active staff using center accounts / total active staff | `users` (`is_active`, `role`) vs current staff list | Monthly | 100% active staff; no active accounts for former staff |
+| **First-login password change** | New accounts that changed the default password / total new accounts | `users` (`must_change_pwd`) | First 30 days | At least 95% changed within 7 days |
+| **Critical bug closure** | Fixed high-priority defects / total logged defects | Test and UAT issue list (`TC_XT*`, `TC_LH*`, `UAT*`) | Each release | 100% fixed before rollout |
+| **Class setup time** | Average time for Admin to create or update a class compared with Excel | Timed pilot with Admin staff during UAT | Quarterly | Faster than the current Excel process (baseline agreed in pilot) |
 
 ## 12. Tools
 
