@@ -1,16 +1,18 @@
-# PandaEdu Center Management System · Business Analysis Case Study
+# English Center Management System (PandaEdu) · Business Analysis Case Study
 
-> Internal management system case study for a small English center in Hanoi (anonymized as **PandaEdu**), conducted while working as a Teaching Assistant and documented for the *Information Systems Implementation* course project (Aug – Oct 2025).<br>
+> Internal management system case study for a small English center in Hanoi (anonymized as **PandaEdu**), conducted while working as a Teaching Assistant and documented for the *Information Systems Implementation* course project (Aug – Oct 2025).  
 > **Nguyen Ngoc Tien** – Business Analyst (Center TA) · Modules: **Authentication** and **Class Management**
 
-PandaEdu managed its teachers, classes, attendance and payroll in separate Excel and Google Sheets files and coordinated over Zalo. This project designed and tested a centralized web system for three roles – **Admin**, **Teacher** and **Teaching Assistant**.
+## Executive Summary
 
-This repository shows the **business analysis work** for two of five system modules: **Authentication** (accounts, login, passwords, role-based access) and **Class Management** (creating, updating, deleting and searching classes, assigning a teacher and a TA, and preventing schedule clashes).
+- **Problem Statement:** A small English center (~25 teachers, 6 TAs, ~35 classes) managed staff access, timetables and class assignments across disconnected Excel/Google Sheets files and Zalo messages — causing unrevoked ex-staff access, lack of role separation and high-impact double-booked teaching shifts.
+- **Proposed Solution:** Interviewed the head teacher (center owner) and fellow Teaching Assistants, evaluated low-budget digitization options, and delivered the functional specification, 3NF data model (`class_time_slots`), 52 functional test cases and 15 UAT scenarios for the 2 foundational modules (**Authentication** & **Class Management**).
+- **Expected Outcomes *(proposed rollout targets, not measured production results)*:** Enforce 100% role-scoped access across Admin/Teacher/TA accounts, eliminate double-booked teacher/TA time slots via database-backed validation, and provide a clear Phase 2 remediation backlog before full center rollout.
 
 | Document | What it contains |
 |---|---|
 | [Business Requirements](docs/01-business-requirements.md) | Current situation, problems, objectives, stakeholders, elicitation, functional & non-functional requirements, constraints |
-| [Use Case Specifications](docs/02-use-case-specifications.md) | Use case specifications with UML activity and 4-tier sequence diagrams |
+| [Use Case Specifications](docs/02-use-case-specifications.md) | 8 use case specifications with UML activity and unified 4-tier sequence diagrams |
 | [Test Cases & UAT](docs/03-test-cases-and-uat.md) | 52 functional test cases, 15 UAT cases, traceability |
 | [Data Dictionary](docs/04-data-dictionary.md) | Normalized 3NF schema: `users`, `teachers`, `staff`, `classes`, `time_slots`, `class_time_slots`, `students` |
 
@@ -33,19 +35,33 @@ This repository shows the **business analysis work** for two of five system modu
 | **Teaching Assistant** (Staff) | Secure personal account; see the classes they support | Log in, change password, search assigned classes |
 | Students | – | No login; handled by center staff |
 
-## 3. Scope
+## 3. Scope & Alternative Analysis
 
-The system has 5 modules: Authentication, HR, Students, **Class management**, Payroll. This case study covers **Authentication** and **Class management**.
+### 3.1 Solution Options Evaluation
+
+Given the center's small scale (~35 classes), limited budget and lack of a dedicated IT team, three options were compared:
+
+| Option | Description | Budget Fit | RBAC & Security | Automated Clash Check | Maintenance Effort | Verdict |
+|---|---|---|---|---|---|---|
+| **Option A – Standardized Google Sheets + AppSheet** | Consolidate Excel files into shared Google Sheets with formulas and conditional formatting | High (free / very low) | Weak – easy to copy/share links; hard to isolate each teacher's assigned classes | Fragile – formula-based checks break easily on manual edits | Low | Rejected |
+| **Option B – Commercial Center ERP SaaS** | Subscribe to an off-the-shelf education center management SaaS (per-student/month pricing) | Low – recurring SaaS fees exceed small-center budget | Strong | Strong | Very low | Rejected (cost) |
+| **Option C – Lightweight Custom Web App (PHP/MySQL)** | Build a focused internal web app starting with Authentication & Class Management, expanding later to HR/Students/Payroll | **High** (open-source stack, low hosting cost) | **Strong** – centralized RBAC (`Admin`, `Teacher`, `TA`) & `is_active` revocation | **Strong** – server/SQL validation via `class_time_slots` | Medium – requires basic staff training & backups | **Selected (Phased)** |
+
+**Decision rationale:** Option C balances strict budget constraints with the center's top two priorities identified in interviews with the head teacher (owner) and TAs: reliable role isolation and automatic prevention of double-booked shifts.
+
+### 3.2 Scope Boundaries
+
+The full target system comprises 5 modules: **Authentication**, HR, Students, **Class Management**, and Payroll. To minimize rollout risk, Phase 1 prioritized **Authentication** and **Class Management** (the core dependency layer for all other modules), which are documented in full in this case study.
 
 ## 4. My approach
 
 ```mermaid
 flowchart LR
-  A[Survey the center<br/>Aug – Sep 2025] --> B[Interviews, 40-question<br/>questionnaire, observation,<br/>Excel/Zalo files]
-  B --> C[Analyse As-Is process<br/>and bottlenecks]
-  C --> D[Specify use cases,<br/>activity & sequence diagrams]
-  D --> E[Functional tests<br/>and UAT]
-  E --> F[Post-implementation<br/>review]
+  A[Interview owner &amp; TAs<br/>Aug – Sep 2025] --> B[40-question survey,<br/>TA observation &amp;<br/>Excel/Zalo audit]
+  B --> C[As-Is bottlenecks &amp;<br/>option evaluation]
+  C --> D[8 use cases, UML,<br/>4-tier seq &amp; 3NF ERD]
+  D --> E[52 functional tests<br/>&amp; 15 UAT cases]
+  E --> F[Defect log, roadmap<br/>&amp; KPI proposal]
 ```
 
 ## 5. Problems found in the current process
@@ -199,12 +215,25 @@ Full list in [Test Cases & UAT](docs/03-test-cases-and-uat.md).
 | 7 | Importing class data from Excel fails on special characters (UTF-8) | Post-implementation review | Recommended: fix encoding in the import |
 | 8 | Teachers want a notification when their teaching shift changes | User feedback | Improvement request |
 
-## 11. Expected outcomes & next-phase improvements
+## 11. Implementation Roadmap & Proposed Success Metrics
 
-Based on functional testing (52 cases), UAT scenarios (15 cases with Admin, Teacher and TA users) and post-implementation review:
-- **Centralized access control:** Replaced personal emails with standardized staff accounts and role-based access permissions across Admin, Teacher and TA roles.
-- **Automated clash detection:** Class creation and update validate unique class names and block double-booked teacher/TA time slots before writing to the database.
-- **Priority follow-ups before full rollout:** Resolve the 4 failed Authentication defects (`TC_XT19–TC_XT24`) and re-run the 2 blocked cases (`TC_XT28`, `TC_XT31`), add UTF-8 encoding support for Excel imports, enforce password change on first login (`must_change_pwd`), and add shift-change notifications for teachers and TAs.
+### 11.1 Phased Implementation Roadmap
+
+| Phase | Objective | Scope & Actions | Exit Criteria |
+|---|---|---|---|
+| **Phase 1 – Core Foundation *(Specified & Tested)*** | Establish centralized accounts and clash-free class scheduling | Deliver Authentication (UC-1.1–1.4) & Class Management (UC-4.1–4.4) with 3NF `class_time_slots` schema, RBAC and clash checks | Pass 100% of 52 functional tests & 15 UAT cases |
+| **Phase 2 – Pre-Rollout Hardening *(Immediate Next)*** | Close blocking defects & operational feedback before full staff adoption | Fix 4 failed Auth defects (`TC_XT19–TC_XT24`) and re-run 2 blocked cases (`TC_XT28`, `TC_XT31`), enforce `must_change_pwd` on first login, fix UTF-8 Excel import, add JWT/session security tests | 0 critical/blocker defects open; security & UTF-8 tests pass |
+| **Phase 3 – Operational Expansion *(Future)*** | Digitize remaining center workflows on top of Phase 1 data | Add teacher/TA shift-change notifications, student attendance tracking, HR timesheets and payroll calculation modules | Owner UAT sign-off per module |
+
+### 11.2 Proposed Success Metrics *(Targets for Full Rollout, Not Measured Production Results)*
+
+| Metric | Formula | Data Source | Cadence | Proposed Target *(Assumption)* |
+|---|---|---|---|---|
+| **Schedule-Clash Incident Rate** | `Double-booked teacher/TA shifts ÷ Total scheduled shifts × 100%` | `classes` JOIN `class_time_slots` (`HAVING COUNT(*) > 1`) | Monthly | 0% (blocked at creation/update) |
+| **Active Role-Scoped Account Coverage** | `Active staff using center accounts ÷ Total active staff × 100%` | `users(is_active, role)` vs active HR roster | Monthly | 100% active staff; 0% unrevoked ex-staff accounts |
+| **First-Login Password Adoption** | `Accounts with must_change_pwd = 0 ÷ Newly issued accounts × 100%` | `users(must_change_pwd)` | First 30 days | ≥ 95% changed from default DOB password within 7 days |
+| **Pre-Release Defect Closure Rate** | `Resolved P1/P2 defects ÷ Total logged P1/P2 defects × 100%` | Test & UAT defect tracker (`TC_XT*`, `TC_LH*`, `UAT*`) | Per release | 100% critical/major defects closed before rollout |
+| **Admin Class-Setup & Lookup Efficiency** | Median time to create/update a class and confirm no clash vs Excel baseline | Timed UAT benchmark with Admin staff | Quarterly | Measurable reduction agreed during pilot UAT |
 
 ## 12. Tools
 

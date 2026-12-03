@@ -70,9 +70,9 @@ System roles: **Admin**, **Teacher**, **Teaching Assistant (Staff)**. Students d
 | Item | Details |
 |---|---|
 | Period | August – September 2025 |
-| Participants (center) | Center director, head of training, admin/accounting staff, teachers and TAs |
-| Techniques | In-depth interviews; questionnaire of **40 questions** (10 background + 30 detailed); on-site observation while working as a TA (attendance, timesheet entry, class scheduling); analysis of Excel attendance sheets, timesheets, payroll and class lists |
-| Output | Survey summary notes; As-Is bottleneck analysis; functional and non-functional requirements |
+| Participants (center) | Head teacher (center owner), admin/accounting staff, teachers and fellow Teaching Assistants |
+| Techniques | In-depth interviews (especially with the head teacher/owner and fellow TAs for Authentication & Class Management workflows); questionnaire of **40 questions** (10 background + 30 detailed); on-site observation while working as a TA; analysis of Excel attendance sheets, timesheets, payroll and class lists |
+| Output | Survey summary notes; As-Is bottleneck analysis; solution options evaluation; functional and non-functional requirements |
 
 Questions from the questionnaire that relate to these modules:
 - Who assigns teachers to classes – Admin, or should the system suggest?
