@@ -56,6 +56,7 @@ The full system has 5 modules: **Authentication**, HR, Students, **Class Managem
 ## 4. My approach
 
 ```mermaid
+%%{init: {"theme": "neutral"}}%%
 flowchart LR
   A[Interview owner and TAs<br/>Aug - Sep 2025] --> B[40-question survey,<br/>observation and<br/>Excel/Zalo review]
   B --> C[Analyze current<br/>problems and options]
